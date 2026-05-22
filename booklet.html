@@ -1,0 +1,554 @@
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>元朗天主教中學 - 第二十屆畢業典禮場刊 (3D翻頁與無捲軸PDF下載版)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        /* --- 網頁螢幕顯示樣式 (Screen Styles) --- */
+        @media screen {
+            body {
+                background-color: #232323;
+                font-family: "Microsoft JhengHei", "Heiti TC", "Apple LiGothic Medium", sans-serif;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                min-height: 100vh;
+                color: #333;
+                overflow-x: hidden;
+                padding: 20px;
+            }
+            
+            .top-bar {
+                width: 100%;
+                max-width: 900px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 15px;
+                color: #fff;
+            }
+            
+            .top-bar h1 {
+                font-size: 20px;
+                border-left: 4px solid #ffd700;
+                padding-left: 10px;
+            }
+
+            .btn-group {
+                display: flex;
+                gap: 10px;
+            }
+
+            .action-btn {
+                color: white;
+                border: none;
+                padding: 10px 16px;
+                font-size: 13.5px;
+                font-weight: bold;
+                border-radius: 4px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+                transition: background 0.2s, transform 0.1s;
+                text-decoration: none;
+            }
+            .download-html { background-color: #007bff; }
+            .download-html:hover { background-color: #0056b3; }
+            .download-pdf { background-color: #dc3545; }
+            .download-pdf:hover { background-color: #bd2130; }
+
+            /* Flipbook 3D Container */
+            .book-container {
+                position: relative;
+                width: 900px;
+                height: 620px;
+                perspective: 1500px;
+                margin: 10px 0;
+            }
+            
+            .book {
+                position: relative;
+                width: 100%;
+                height: 100%;
+                transform-style: preserve-3d;
+            }
+            
+            .page {
+                position: absolute;
+                width: 50%;
+                height: 100%;
+                top: 0;
+                right: 0;
+                transform-origin: left center;
+                transform-style: preserve-3d;
+                transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+                z-index: 1;
+            }
+            
+            .page-side {
+                position: absolute;
+                width: 100%;
+                height: 100%;
+                top: 0;
+                left: 0;
+                backface-visibility: hidden;
+                padding: 40px 35px;
+                background: #fdfbf7;
+                box-shadow: inset 0 0 20px rgba(0,0,0,0.05), 0 0 10px rgba(0,0,0,0.15);
+                /* Screen scrollbar auto scaling */
+                overflow-y: auto;
+                display: flex;
+                flex-direction: column;
+            }
+
+            /* Hide default scrollbars for elegant flipbook look, but allow scrolling */
+            .page-side::-webkit-scrollbar { width: 4px; }
+            .page-side::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 2px; }
+
+            .front { z-index: 2; }
+            .back { transform: rotateY(180deg); z-index: 1; }
+            
+            .front::after {
+                content: ""; position: absolute; top: 0; left: 0; width: 15px; height: 100%;
+                background: linear-gradient(to right, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0) 100%);
+            }
+            .back::after {
+                content: ""; position: absolute; top: 0; right: 0; width: 15px; height: 100%;
+                background: linear-gradient(to left, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0) 100%);
+            }
+            
+            .cover-front {
+                background: linear-gradient(135deg, #800020 0%, #4a0012 100%);
+                color: #fff; align-items: center; justify-content: center; text-align: center;
+                box-shadow: inset 0 0 30px rgba(0,0,0,0.3), 3px 0 10px rgba(0,0,0,0.3);
+            }
+            .cover-front::after { display: none; }
+            
+            .flipped { transform: rotateY(-180deg); }
+            
+            .controls {
+                margin-top: 20px; display: flex; align-items: center; gap: 20px;
+            }
+            
+            .nav-btn {
+                padding: 10px 24px; font-size: 14px; background-color: #ffd700;
+                border: none; border-radius: 20px; cursor: pointer; font-weight: bold;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.2); transition: all 0.2s;
+            }
+            .nav-btn:hover { background-color: #fff066; transform: translateY(-1px); }
+            .nav-btn:disabled { background-color: #555; color: #888; cursor: not-allowed; transform: none; box-shadow: none; }
+            .page-indicator { color: #ccc; font-size: 13.5px; }
+            .print-only-header { display: none; }
+        }
+
+        /* --- 共通排版與元件結構屬性 --- */
+        .school-title { font-size: 26px; font-weight: bold; margin-bottom: 6px; color: #ffd700; letter-spacing: 2px; text-align: center; }
+        .event-title { font-size: 22px; margin-bottom: 20px; letter-spacing: 1px; font-weight: bold; line-height: 1.4; text-align: center; }
+        .meta-info { font-size: 14.5px; margin-top: 30px; line-height: 1.8; text-align: left; background: rgba(0,0,0,0.2); padding: 15px 20px; border-radius: 6px; }
+        
+        .section-title { font-size: 18px; font-weight: bold; color: #800020; border-bottom: 2px solid #800020; padding-bottom: 5px; margin-bottom: 15px; }
+        .subtitle { font-size: 12.5px; color: #666; font-style: italic; margin-top: -12px; margin-bottom: 15px; text-transform: uppercase; }
+        
+        p { font-size: 14px; line-height: 1.7; margin-bottom: 12px; text-align: justify; color: #222; }
+        .signature { text-align: right; margin-top: 15px; font-weight: bold; color: #333; font-size: 13.5px; }
+        .bible-verse { background: #f5eee1; padding: 12px 15px; border-left: 4px solid #800020; font-style: italic; margin: 12px 0; font-size: 13px; color: #444; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 5px; font-size: 12px; margin-bottom: 10px; }
+        th, td { border: 1px solid #e0e0e0; padding: 6px 8px; text-align: left; }
+        th { background-color: #800020; color: white; font-weight: bold; }
+        tr:nth-child(even) { background-color: #fcfbf7; }
+        .page-num { margin-top: auto; text-align: center; font-size: 11px; color: #999; padding-top: 10px; }
+
+        /* --- 列印與 PDF 匯出專用樣式 (Print & PDF Export Styles) --- */
+        /* 自動縮放大小、完美移除 Scrollbar 捲軸、將3D書本攤平為標準單頁A4/便攜排版 */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 20mm 15mm;
+            }
+            
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                font-family: "Microsoft JhengHei", sans-serif;
+                width: 100%;
+                height: auto;
+                overflow: visible !important;
+                padding: 0;
+                margin: 0;
+            }
+            
+            /* 隱藏網頁上的導覽欄、控制按鈕與頁碼器 */
+            .top-bar, .controls {
+                display: none !important;
+            }
+            
+            /* 拆除 3D 容器與透視，讓頁面自然流動 */
+            .book-container {
+                width: 100% !important;
+                height: auto !important;
+                perspective: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            
+            .book {
+                transform-style: flat !important;
+                height: auto !important;
+            }
+            
+            /* 將左右對折的 Page 還原為全寬單獨頁，並強制每一面獨立換頁 */
+            .page {
+                position: relative !important;
+                width: 100% !important;
+                height: auto !important;
+                top: auto !important;
+                right: auto !important;
+                transform: none !important;
+                transform-origin: center center !important;
+                page-break-after: always !important; /* 強制分頁 */
+                break-after: page !important;
+                display: block !important;
+            }
+            
+            .page-side {
+                position: relative !important;
+                width: 100% !important;
+                height: auto !important;
+                padding: 10mm 0 !important;
+                background: #ffffff !important;
+                box-shadow: none !important;
+                overflow: visible !important; /* 核心：完美移除所有捲軸 */
+                overflow-y: visible !important;
+                display: block !important;
+            }
+            
+            /* 攤平正面與反面，使其按順序垂直排列 */
+            .front, .back {
+                position: relative !important;
+                transform: none !important;
+                display: block !important;
+                backface-visibility: visible !important;
+            }
+            
+            /* 移除書脊漸層裝飾線 */
+            .front::after, .back::after {
+                display: none !important;
+            }
+            
+            /* PDF 封面色彩優化 (防止全黑浪費墨水，改為高質感精裝線框) */
+            .cover-front {
+                background: #ffffff !important;
+                color: #800020 !important;
+                border: 3px double #800020 !important;
+                padding: 40px 20px !important;
+                page-break-after: always !important;
+                break-after: page !important;
+            }
+            
+            .cover-front .school-title { color: #800020 !important; }
+            .cover-front .event-title { color: #000000 !important; }
+            .cover-front .meta-info { 
+                background: #fcf8f2 !important; 
+                color: #333333 !important; 
+                border: 1px solid #e0d0cc !important;
+            }
+            
+            th {
+                background-color: #800020 !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            
+            .bible-verse {
+                background: #f7f7f7 !important;
+                border-left: 4px solid #800020 !important;
+            }
+            
+            .page-num {
+                display: block !important;
+                position: relative;
+                bottom: 0;
+                text-align: center;
+                padding-top: 30px;
+                color: #666 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <h1>元朗天主教中學 - 畢業典禮電子場刊</h1>
+        <div class="btn-group">
+            <button class="action-btn download-html" onclick="downloadSingleHTML()">
+                原始碼離線下載
+            </button>
+            <!-- Clicking this triggers the auto-scaled, scrollbar-free PDF print window -->
+            <button class="action-btn download-pdf" onclick="triggerPDFPrint()">
+                另存為無捲軸 PDF
+            </button>
+        </div>
+    </div>
+
+    <div class="book-container">
+        <div class="book" id="book">
+            
+            <!-- PAGE 1: COVER & PAGE 1 BACK -->
+            <div class="page" id="p1">
+                <div class="page-side front cover-front">
+                    <div style="border: 1px solid rgba(128,0,32,0.3); padding: 40px 20px; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 4px;">
+                        <div class="school-title">元朗天主教中學</div>
+                        <div style="font-size: 16px; font-weight: bold; margin-bottom: 25px; letter-spacing: 4px;">YLCSS</div>
+                        <div class="event-title">第二十屆畢業典禮<br>2025-2026</div>
+                        <div style="font-size: 13px; border-top: 1px solid rgba(128,0,32,0.2); padding-top: 12px; width: 80%; line-height: 1.4;">
+                            Yuen Long Catholic Secondary School<br>20<sup>th</sup> Graduation Ceremony
+                        </div>
+                        <div class="meta-info">
+                            <strong>時間：</strong>下午 3:00<br>
+                            <strong>日期：</strong>2026年5月23日 (星期六)<br>
+                            <strong>地點：</strong>本校禮堂
+                        </div>
+                    </div>
+                </div>
+                <div class="page-side back">
+                    <div class="section-title">校長勉語</div>
+                    <div class="subtitle">Message to Graduates</div>
+                    <p>親愛的中六級畢業同學：</p>
+                    <p>當你們翻開這本畢業場刊，意味著在元天的學習旅程即將劃上句號。字裡行間，承載着六年的回憶，也寫下了你們在元天的最後一章。六年時光，足以讓青澀的稚子，蛻變為目光堅毅、心懷夢想的青年。</p>
+                    <p>回首走過的日子，你們曾為難題苦思，也曾為社際比賽努力嘗試；在課室裡寫下公式與文句，在走廊上留下笑聲與足音。那些點滴的片段，如光影散落，交織成亮麗的青春歲月。天主早已在其中默默賜予你們一份名為「成長」的祝福。</p>
+                    <p>今年，是元天三十周年校慶。三十年間，一代又一代的元天人懷抱信念，在這片土地上播種夢想、灌溉希望。而你們，正於這值得紀念的時刻畢業—————既是完美的句號，也是嶄新的起點。</p>
+                    <div class="page-num">第 1 頁</div>
+                </div>
+            </div>
+
+            <!-- PAGE 2: PRINCIPAL MESSAGE CONT. & PROCEEDINGS -->
+            <div class="page" id="p2">
+                <div class="page-side front">
+                    <p>夢想是一顆種子，靜靜藏於心中，在信靠與行動中悄然萌芽。請相信，時間不會辜負真誠的耕耘，只要懷著堅毅與熱誠，夢想終會開花結果。</p>
+                    <p>親愛的畢業同學，未來或許有高山與低谷，有驚喜也有困惑。請謹記：元天教導你們的，不僅是書本上的知識，還有待人處事的智慧、追尋真理的勇氣，以及那顆願意關懷他人的心。這些，正是你們最穩固的根基、最明亮的光芒。</p>
+                    <p>作為校長，我最大的願望，不是要你們都成為最耀眼的星光，而是願你們都懷抱善良、誠實與愛，在各自的天空裡綻放屬於自己的光輝。無論身在何處，請謹記校訓「地鹽世光」，用心滋養世界，以光照亮人心。</p>
+                    <div class="bible-verse">「將你的行徑委託於上主，寄望於他，他必使之成就。」(詠 37:5)</div>
+                    <div class="signature">永遠支持你們的黃校長<br>二零二六年五月二十三日</div>
+                    <div class="page-num">第 2 頁</div>
+                </div>
+                <div class="page-side back">
+                    <div class="section-title">典禮程序</div>
+                    <div class="subtitle">Order of Proceedings</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:10%">項目</th>
+                                <th style="width:55%">程序內容 / Proceedings</th>
+                                <th style="width:35%">參與人員</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>1</td><td>嘉賓進場 (Entry of Procession)</td><td>主禮嘉賓、會眾</td></tr>
+                            <tr><td>2</td><td>升旗及奏唱國歌 (National Anthem)</td><td>全體會眾</td></tr>
+                            <tr><td>3</td><td>祈禱 (Prayer)</td><td>校監葉寶林神父</td></tr>
+                            <tr><td>4</td><td>主禮嘉賓致訓勉辭 (Address)</td><td>李啟立先生 (區議員)</td></tr>
+                            <tr><td>5</td><td>校長致謝辭 (Vote of Thanks)</td><td>校長黃見儀女士</td></tr>
+                            <tr><td>6</td><td>頒發畢業證書及獎狀 (Presentation)</td><td>主禮嘉賓及校監</td></tr>
+                            <tr><td>7</td><td>致送紀念品予主禮嘉賓</td><td>畢業生代表</td></tr>
+                            <tr><td>8</td><td>畢業生代表致謝辭 (Valedictory)</td><td>畢業生及中五代表</td></tr>
+                            <tr><td>9</td><td>「薪火相傳」儀式 (Passing Torch)</td><td>學生代表</td></tr>
+                            <tr><td>10</td><td>畢業生致送感謝禮物予學校</td><td>畢業生代表</td></tr>
+                            <tr><td>11</td><td>畢業生致送鮮花予家長禮儀</td><td>全體畢業生</td></tr>
+                            <tr><td>12</td><td>畢業生成長片段回顧</td><td>全體會眾</td></tr>
+                            <tr><td>13</td><td>學生精彩表演 (Performances)</td><td>學生代表</td></tr>
+                            <tr><td>14</td><td>唱校歌 (School Song)</td><td>全體會眾</td></tr>
+                            <tr><td>15</td><td>禮成 (Conclusion of Ceremony)</td><td>司儀</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="page-num">第 3 頁</div>
+                </div>
+            </div>
+
+            <!-- PAGE 3: AWARDS & COMMENDATIONS -->
+            <div class="page" id="p3">
+                <div class="page-side front">
+                    <div class="section-title">聖伯多祿獎項 (2025-2026)</div>
+                    <div class="subtitle">Saint Peter Awards</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>類別 / 獎項</th>
+                                <th>名次 / 學目</th>
+                                <th>獲獎學生</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td rowspan="3" style="font-weight:bold;">學業成績優異獎</td><td>全級第一名</td><td>6L 陳婧曦</td></tr>
+                            <tr><td>全級第二名</td><td>6L 黃仲婷</td></tr>
+                            <tr><td>全級第三名</td><td>6P 賴雅陽</td></tr>
+                            <tr><td rowspan="4" style="font-weight:bold;">全年學科優秀獎</td><td>中國語文科 / 地理科</td><td>6P 翁依爽</td></tr>
+                            <tr><td>英國語文科</td><td>6L 温曉宜</td></tr>
+                            <tr><td>數學科(必修/延伸) / 物理 / 化學</td><td>6P 賴雅陽</td></tr>
+                            <tr><td>生物科</td><td>6P 黃信恒</td></tr>
+                            <tr><td style="font-weight:bold;">聖伯多祿操行獎</td><td>操行優異獎</td><td>6J 鍾欣澄</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="page-num">第 4 頁</div>
+                </div>
+                <div class="page-side back">
+                    <div class="section-title">家校獎項與學生領袖</div>
+                    <div class="subtitle">PTA Awards & Leaders</div>
+                    <p><strong>家長教師會 (PTA) 獎項：</strong></p>
+                    <table>
+                        <tr><th>獎項</th><th>金獎得主</th><th>銀獎得主</th></tr>
+                        <tr><td>學業表現優秀獎</td><td>6L 陳婧曦</td><td>6L 黃仲婷</td></tr>
+                        <tr><td>品德操行優異獎</td><td>6J 鍾欣澄</td><td>6L 唐晞銚</td></tr>
+                    </table>
+                    
+                    <p style="margin-top:12px;"><strong>重要學生領袖職位：</strong></p>
+                    <p style="font-size:13px; line-height:1.6; padding-left:10px; border-left:2px solid #800020;">
+                        • <b>學生會主席：</b>6P 陳嘉豐 | <b>副主席：</b>6L 羅峻熙<br>
+                        • <b>領袖生長：</b>6P 林思朗、6L 唐晞銚<br>
+                        • <b>四社社長：</b>6J 姚芷晴(誠)、6G 鍾睿薏(愛)、6P 謝芊芊(信)、6J 羅海晴(望)
+                    </p>
+                    <div class="page-num">第 5 頁</div>
+                </div>
+            </div>
+
+            <!-- PAGE 4: EXTERNAL AWARDS & GRADUATES -->
+            <div class="page" id="p4">
+                <div class="page-side front">
+                    <div class="section-title">重要校外榮譽</div>
+                    <div class="subtitle">External Awards & Achievements</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:65%">校外競賽與獎項名稱</th>
+                                <th style="width:35%">獲獎學生</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>全港學界國安飛鏢賽(中學組) <b>季軍</b></td><td>6L 唐晞銚、6P 陳德昇</td></tr>
+                            <tr><td>第六屆粵港澳大灣區全能藝術家比賽 <b>銀獎</b></td><td>6P 王瑞珊、6J 朱家宜</td></tr>
+                            <tr><td>青少年極限飛盤錦標賽2025 (U20) <b>冠軍</b></td><td>6J 趙柏豪、6P 劉天一</td></tr>
+                            <tr><td>粵港澳大灣區正能量音樂大賽 <b>冠軍</b></td><td>6J 羅海晴</td></tr>
+                            <tr><td>第一屆「招商杯」心繫家國研學競賽 <b>銅獎</b></td><td>6J 鍾欣澄、6J 姚芷晴</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="page-num">第 6 頁</div>
+                </div>
+                <div class="page-side back">
+                    <div class="section-title">六安班 (6P) 畢業生與感言</div>
+                    <div class="subtitle">Class 6P Graduates</div>
+                    <p style="font-size:12.5px; background:#f5f5f5; padding:8px; border-radius:4px; border-left:3px solid #666;">
+                        <b>畢業生名單：</b><br>
+                        陳嘉豐、陳德昇、張均、趙博誠、何馨怡、許文宇、賴雅陽、藍焯謙、林思朗、劉天一、李嘉慧、梁益行、李海誠、吳文魁、黃信恒、王瑞珊、吳宇淳、謝芊芊、楊穎洁、翁依爽、叶梦鈺
+                    </p>
+                    <p style="margin-top:10px;"><b>班主任林慧鈺老師勉語：</b><br>中學生活將近尾聲，看着你們站在人生新旅程的門口，心中滿是欣慰與不捨。祝願你們前程似錦，畢業快樂！</p>
+                    <p><b>學生代表賴雅陽：</b><br>感謝恩師的教誨與陪伴，是您們用耐心與堅守托起夢想。亦感恩同窗風雨同行，願我們奔赴各自的山海。</p>
+                    <div class="page-num">第 7 頁</div>
+                </div>
+            </div>
+
+            <!-- PAGE 5: BACK COVER / OTHER GRADUATES -->
+            <div class="page" id="p5">
+                <div class="page-side front">
+                    <div class="section-title">六仁班 (6L) & 六和班 (6G) 畢業生</div>
+                    <div class="subtitle">Class 6L & 6G Graduates</div>
+                    <p style="font-size:12px;"><b>6L 畢業名單：</b> 依林、鮑智康、陳婧曦、陳詩樂、李尚俊、李欣怡、李慧琳、羅峻熙、呂思怡、莫穎桐、潘忠毅、成樂怡、唐晞銚、温曉宜、黃韻澄、胡馨暢、胡錠騫、黃仲婷、黃希桐、邱梓豪、葉澍亨、葉佩兒</p>
+                    <p style="font-size:12px; color:#555; font-style:italic; border-bottom: 1px dashed #ddd; padding-bottom:6px;"><b>6L 鄧美莉老師勉語：</b> 離別在即，願你們秉持堅韌與善良，勇敢追夢。老師永遠以你們為傲。</p>
+                    <p style="font-size:12px; margin-top:6px;"><b>6G 畢業名單：</b> 陳詩欣、陳子祐、張真銘、張曉桐、張世義、鍾睿薏、羅梓乾、劉芷敏、李定霖、李泓學、馬立成、吳雅榮、黃智揚、伍祉鍵、魯嘉銘、蔡穎霖、袁晞揚、孫淑苗</p>
+                    <p style="font-size:12px; color:#555; font-style:italic;"><b>學生葉佩兒感言：</b> 感謝老師和同學一直以來的照顧，求學路上曾面對困難，幸得你們支持。願大家持續發光發熱。</p>
+                    <div class="page-num">第 8 頁</div>
+                </div>
+                <div class="page-side back cover-front" style="justify-content: center; background: linear-gradient(135deg, #4a0012 0%, #200005 100%);">
+                    <div style="font-size: 22px; font-weight: bold; color: #ffd700; letter-spacing: 3px;">鳴謝</div>
+                    <p style="text-align: center; margin-top: 15px; color: #ddd; font-size: 13px; line-height: 1.7;">
+                        感謝全校師生、校友、家長及各界主禮嘉賓的蒞臨指導與辛勤付出。<br><br>
+                        <span style="color:#ffd700; font-weight:bold;">祝願全體第二十屆畢業生<br>前程似錦．夢想啟航！</span>
+                    </p>
+                    <div style="margin-top: 50px; font-size: 11px; color: #888; border-top:1px solid rgba(255,255,255,0.1); padding-top:10px; width:60%;">
+                        元朗天主教中學 三十周年校慶系列<br>© 2026 YLCSS
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="nav-btn" id="prevBtn">上一頁 (Previous)</button>
+        <span class="page-indicator" id="pageIndicator">封面 / 總共 5 頁</span>
+        <button class="nav-btn" id="nextBtn">下一頁 (Next)</button>
+    </div>
+
+    <script>
+        const prevBtn = document.querySelector("#prevBtn");
+        const nextBtn = document.querySelector("#nextBtn");
+        const pageIndicator = document.querySelector("#pageIndicator");
+        const pages = [
+            document.querySelector("#p1"),
+            document.querySelector("#p2"),
+            document.querySelector("#p3"),
+            document.querySelector("#p4"),
+            document.querySelector("#p5")
+        ];
+
+        let currentPage = 0;
+        const totalPages = pages.length;
+
+        function updateBook() {
+            pages.forEach((page, index) => {
+                if (index < currentPage) {
+                    page.classList.add("flipped");
+                    page.style.zIndex = index + 1;
+                } else {
+                    page.classList.remove("flipped");
+                    page.style.zIndex = totalPages - index;
+                }
+            });
+            
+            prevBtn.disabled = (currentPage === 0);
+            nextBtn.disabled = (currentPage === totalPages);
+            
+            if (currentPage === 0) {
+                pageIndicator.textContent = "封面 (第 1 頁)";
+            } else if (currentPage === totalPages) {
+                pageIndicator.textContent = "封底 (第 " + (totalPages * 2) + " 頁)";
+            } else {
+                pageIndicator.textContent = "第 " + (currentPage * 2) + "-" + (currentPage * 2 + 1) + " 頁 / 共 " + (totalPages * 2) + " 頁";
+            }
+        }
+
+        nextBtn.addEventListener("click", () => {
+            if (currentPage < totalPages) { currentPage++; updateBook(); }
+        });
+
+        prevBtn.addEventListener("click", () => {
+            if (currentPage > 0) { currentPage--; updateBook(); }
+        });
+
+        function downloadSingleHTML() {
+            const htmlCode = document.documentElement.outerHTML;
+            const blob = new Blob([htmlCode], { type: "text/html;charset=utf-8" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "元朗天主教中學_畢業場刊PDF版.html";
+            link.click();
+        }
+
+        // Core logic to handle auto-scaled, scrollbar-free print preview
+        function triggerPDFPrint() {
+            window.print();
+        }
+
+        updateBook();
+    </script>
+</body>
+</html>
